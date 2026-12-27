@@ -1,0 +1,1192 @@
+```
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Online Exam Portal</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        .student-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .student-header h1 {
+            color: #0b57d0;
+        }
+
+        .exam-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .exam-meta span {
+            background: #eef1f7;
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        .status-message {
+            margin: 15px 0;
+            padding: 12px;
+            background: #eef4ff;
+            border-radius: 10px;
+        }
+
+        .option {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .option input {
+            accent-color: #0b57d0;
+        }
+
+        .question-buttons button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        @media(max-width: 900px) {
+            .exam-container {
+                flex-direction: column;
+            }
+
+            .question-panel,
+            .question-area,
+            .overview-panel {
+                width: 100%;
+            }
+        }
+        #examCards button:disabled { background: #e5e7eb; color: #475569; cursor: not-allowed; opacity: 1; }
+        #examCards button[data-status="expired"] { background: #fee2e2; color: #991b1b; }
+        #examCards button[data-status="completed"] { background: #dcfce7; color: #166534; }
+    </style>
+</head>
+
+<body>
+
+<!-- STUDENT DASHBOARD -->
+
+<div class="container" id="dashboard">
+
+    <div class="sidebar">
+
+        <h2>E-School</h2>
+
+        <ul>
+            <li onclick="showSection('home')">
+                <i class="fa fa-home"></i> Home
+            </li>
+
+            <li onclick="showSection('exams')">
+                <i class="fa fa-book"></i> Exams
+            </li>
+
+            <li onclick="showSection('upcoming')">
+                <i class="fa fa-calendar"></i> Upcoming Exams
+            </li>
+
+            <li onclick="showSection('results')">
+                <i class="fa fa-chart-bar"></i> My Results
+            </li>
+
+            <li onclick="logout()">
+                <i class="fa fa-sign-out"></i> Logout
+            </li>
+        </ul>
+
+    </div>
+
+    <div class="main-content">
+
+        <!-- HOME -->
+
+        <div id="home" class="section">
+
+            <div class="welcome-card">
+
+                <div class="student-header">
+                    <div>
+                        <h1>
+                            Welcome,
+                            <span id="studentName">Student</span> 👋
+                        </h1>
+
+                        <p>Online Exam Portal Dashboard</p>
+                    </div>
+
+                    <button onclick="loadExams()">Refresh Exams</button>
+                </div>
+
+            </div>
+
+            <div class="cards">
+
+                <div class="card dashboard-card">
+                    <i class="fa fa-book"></i>
+                    <h2 id="totalExams">0</h2>
+                    <p>Available Exams</p>
+                </div>
+
+                <div class="card dashboard-card">
+                    <i class="fa fa-check-circle"></i>
+                    <h2 id="completedExams">0</h2>
+                    <p>Completed Exams</p>
+                </div>
+                <div class="card dashboard-card">
+                    <i class="fa fa-chart-bar"></i>
+                    <h2 id="averageScore">0%</h2>
+                    <p>Average Score</p>
+                </div>
+
+                <div class="card dashboard-card">
+                    <i class="fa fa-trophy"></i>
+                    <h2 id="highestScore">0%</h2>
+                    <p>Highest Score</p>
+                </div>
+
+                <div class="card dashboard-card">
+                    <i class="fa fa-calendar"></i>
+                    <h2 id="upcomingExams">0</h2>
+                    <p>Upcoming Exams</p>
+                </div>
+
+                <div class="card dashboard-card">
+                    <i class="fa fa-clock"></i>
+                    <h2 id="pendingExams">0</h2>
+                    <p>Pending Exams</p>
+                </div>
+
+
+            </div>
+
+            <div class="notification-box">
+
+                <h2>
+                    <i class="fa fa-bell"></i>
+                    Instructions
+                </h2>
+
+                <div class="notification-item">
+                    Read every question carefully.
+                </div>
+
+                <div class="notification-item">
+                    Select the correct option for each question.
+                </div>
+
+                <div class="notification-item">
+                    Submit your exam before the timer ends.
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- EXAMS -->
+
+        <div id="exams" class="section" style="display:none">
+
+            <div class="student-header">
+                <h1>Available Exams</h1>
+
+                <button onclick="loadExams()">Refresh</button>
+            </div>
+
+            <div id="examMessage" class="status-message">
+                Loading exams...
+            </div>
+
+            <div id="examCards" class="cards"></div>
+
+        </div>
+
+        <!-- UPCOMING EXAMS -->
+        <div id="upcoming" class="section" style="display:none">
+            <div class="student-header">
+                <h1>Upcoming Exams</h1>
+                <button onclick="loadExams()">Refresh</button>
+            </div>
+            <p>View your upcoming scheduled examinations.</p>
+            <div id="upcomingMessage" class="status-message">Loading upcoming exams...</div>
+            <div id="upcomingCards" class="cards"></div>
+        </div>
+
+        <!-- RESULTS -->
+
+        <div id="results" class="section" style="display:none">
+
+            <div class="student-header">
+                <h1>My Results</h1>
+
+                <button onclick="loadResults()">Refresh</button>
+            </div>
+
+            <div id="resultMessage" class="status-message">
+                Loading results...
+            </div>
+
+            <div style="overflow-x:auto">
+
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Exam ID</th>
+                        <th>Marks</th>
+                        <th>Total Marks</th>
+                        <th>Percentage</th>
+                        <th>Submission Date</th>
+                    </tr>
+                    </thead>
+
+                    <tbody id="resultRows"></tbody>
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- EXAM PAGE -->
+
+<div id="examPage" class="exam-page" style="display:none">
+
+    <div class="exam-topbar">
+
+        <h2 id="examName">Exam</h2>
+
+        <div>
+            <button class="exit-btn" onclick="exitExam()">
+                Exit Exam
+            </button>
+
+            <button class="submit-btn" onclick="submitExam()">
+                Submit Exam
+            </button>
+        </div>
+
+    </div>
+
+    <div class="exam-container">
+
+        <!-- LEFT PANEL -->
+
+        <div class="question-panel">
+
+            <h3>Questions</h3>
+
+            <div class="question-grid" id="questionGrid"></div>
+
+        </div>
+
+        <!-- CENTER PANEL -->
+
+        <div class="question-area">
+
+            <h3 id="questionNumber">Question 1</h3>
+
+            <div class="question-card">
+
+                <h2 id="questionText"></h2>
+
+                <div id="optionsArea"></div>
+
+                <div class="question-buttons">
+
+                    <button id="previousButton"
+                            onclick="previousQuestion()">
+                        Previous
+                    </button>
+
+                    <button onclick="nextQuestion()">
+                        Save & Next
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- RIGHT PANEL -->
+
+        <div class="overview-panel">
+
+            <div class="timer-box">
+                <h3>Time Left</h3>
+                <h1 id="timer">00:00</h1>
+            </div>
+
+            <div class="overview-box">
+
+                <h3>Overview</h3>
+
+                <p>
+                    Answered:
+                    <span id="answeredQ">0</span>
+                </p>
+
+                <p>
+                    Remaining:
+                    <span id="notAnsweredQ">0</span>
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    /* =========================
+       GLOBAL VARIABLES
+    ========================= */
+
+    let loggedInStudent = null;
+
+    let exams = [];
+    let completedExamIds = new Set();
+    let resultsLoaded = false;
+    let examsLoaded = false;
+    let questions = [];
+
+    let activeExam = null;
+
+    let currentQuestion = 0;
+
+    let selectedAnswers = {};
+
+    let timerInterval = null;
+    let secondsLeft = 0;
+
+    let submitting = false;
+
+
+    /* =========================
+       STUDENT LOGIN DATA
+    ========================= */
+
+    function getStudent() {
+
+        try {
+
+            return JSON.parse(
+                sessionStorage.getItem("loggedInStudent")
+            );
+
+        } catch (error) {
+
+            return null;
+
+        }
+
+    }
+
+
+    /* =========================
+       DASHBOARD SECTIONS
+    ========================= */
+
+    function showSection(sectionId) {
+
+        document.querySelectorAll(".section").forEach(section => {
+
+            section.style.display = "none";
+
+        });
+
+        document.getElementById(sectionId).style.display = "block";
+
+        if (sectionId === "exams" || sectionId === "upcoming") {
+            loadExams();
+        }
+
+        if (sectionId === "results") {
+            loadResults();
+        }
+
+    }
+
+
+    /* =========================
+       LOAD EXAMS FROM DATABASE
+    ========================= */
+
+    function localToday() {
+        const parts = new Intl.DateTimeFormat("en-GB", {
+            timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
+        }).formatToParts(new Date());
+        const get = type => parts.find(p => p.type === type).value;
+        return get("year") + "-" + get("month") + "-" + get("day");
+    }
+
+    function examStatus(exam) {
+        if (completedExamIds.has(String(exam.id))) return "completed";
+        if (!exam.examDate) return "unscheduled";
+        if (exam.examDate > localToday()) return "upcoming";
+        if (exam.examDate < localToday()) return "expired";
+        return resultsLoaded ? "available" : "checking";
+    }
+
+    function updateExamButtons() {
+        document.querySelectorAll("#examCards button[data-exam-id]").forEach(button => {
+            const exam = exams.find(e => String(e.id) === button.dataset.examId);
+            if (!exam) return;
+            const status = examStatus(exam);
+            const days = Math.round((Date.parse(exam.examDate) - Date.parse(localToday())) / 86400000);
+            const labels = { completed: "Completed", upcoming: "Starts in " + days + " day(s)", expired: "Exam Expired", unscheduled: "Not Scheduled", checking: "Results unavailable / checking", available: "Start Exam" };
+            button.textContent = labels[status];
+            button.disabled = status !== "available";
+            button.dataset.status = status;
+        });
+    }
+
+    function updatePendingExams() {
+        const available = exams.filter(exam => examStatus(exam) === "available").length;
+        const count = examsLoaded && resultsLoaded ? available : "—";
+        document.getElementById("pendingExams").innerText = count;
+        document.getElementById("totalExams").innerText = count;
+        updateExamButtons();
+    }
+
+    function loadUpcomingExams() {
+        const message = document.getElementById("upcomingMessage");
+        const cards = document.getElementById("upcomingCards");
+        cards.innerHTML = "";
+        const today = localToday();
+        const upcoming = exams.filter(exam => exam.examDate && exam.examDate > today && !completedExamIds.has(String(exam.id)))
+            .sort((a,b) => a.examDate.localeCompare(b.examDate));
+        document.getElementById("upcomingExams").innerText = upcoming.length;
+        message.innerText = upcoming.length ? upcoming.length + " upcoming examination(s)." : "No upcoming exams scheduled.";
+        upcoming.forEach(exam => {
+            const card = document.createElement("div");
+            card.className = "card exam-card";
+            const title = document.createElement("h2");
+            title.textContent = exam.title || "Untitled Exam";
+            card.appendChild(title);
+            const days = Math.round((Date.parse(exam.examDate) - Date.parse(today))/86400000);
+            ["Subject: " + (exam.subject || "-"), "Exam Date: " + exam.examDate,
+             "Duration: " + (exam.duration ?? "-") + " minutes", "Total Marks: " + (exam.totalMarks ?? "-"),
+             days + " day(s) remaining"].forEach((value,index) => {
+                const p = document.createElement("p");
+                p.textContent = value;
+                if (index === 4) { p.style.color = "#2563eb"; p.style.fontWeight = "bold"; }
+                card.appendChild(p);
+            });
+            cards.appendChild(card);
+        });
+    }
+
+    async function loadExams() {
+
+        const message = document.getElementById("examMessage");
+
+        const cards = document.getElementById("examCards");
+
+        message.innerText = "Loading exams...";
+
+        cards.innerHTML = "";
+
+        try {
+
+            const response = await fetch("/exams");
+
+            if (!response.ok) {
+                throw new Error("Unable to fetch exams");
+            }
+
+            exams = await response.json();
+            examsLoaded = true;
+            loadUpcomingExams();
+            updatePendingExams();
+
+
+
+            if (exams.length === 0) {
+
+                message.innerText = "No exams available.";
+
+                return;
+
+            }
+
+            message.innerText = "Exams can be started only on their scheduled date.";
+
+            exams.forEach(exam => {
+
+                const card = document.createElement("div");
+
+                card.className = "card exam-card";
+
+                const title = document.createElement("h2");
+                title.innerText = exam.title || "Untitled Exam";
+
+                const subject = document.createElement("p");
+                subject.innerText = exam.subject || "Subject not specified";
+
+                const meta = document.createElement("div");
+                meta.className = "exam-meta";
+
+                const duration = document.createElement("span");
+                duration.innerText =
+                    "Duration: " + (exam.duration ?? "-") + " minutes";
+
+                const marks = document.createElement("span");
+                marks.innerText =
+                    "Total Marks: " + (exam.totalMarks ?? "-");
+
+                const date = document.createElement("span");
+                date.innerText =
+                    "Date: " + (exam.examDate || "-");
+
+                const button = document.createElement("button");
+
+                button.dataset.examId = String(exam.id);
+                button.disabled = true;
+
+                button.onclick = function () {
+                    startExam(exam);
+                };
+
+                meta.append(duration, marks, date);
+
+                card.append(title, subject, meta, button);
+
+                cards.appendChild(card);
+
+            });
+            updateExamButtons();
+
+        } catch (error) {
+
+            console.error(error);
+
+            message.innerText =
+                "Unable to load exams. Check your backend.";
+            examsLoaded = false;
+            document.getElementById("upcomingCards").innerHTML = "";
+            document.getElementById("upcomingMessage").innerText = "Unable to load upcoming exams.";
+            document.getElementById("upcomingExams").innerText = "—";
+            updatePendingExams();
+
+        }
+
+    }
+
+
+    /* =========================
+       START EXAM
+    ========================= */
+
+    async function startExam(exam) {
+
+        if (!loggedInStudent || !loggedInStudent.id) {
+
+            alert("Student ID not found. Please log in again.");
+
+            return;
+
+        }
+
+        if (examStatus(exam) !== "available") {
+            updateExamButtons();
+            alert("This exam is not available to start.");
+            return;
+        }
+
+        if (!confirm("Do you want to start " + exam.title + "?")) {
+            return;
+        }
+
+        try {
+
+           // Record which student started this exam
+const startResponse = await fetch(
+    `/exams/${exam.id}/start`,
+    {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            studentId: loggedInStudent.id
+        })
+    }
+);
+
+if (!startResponse.ok) {
+    if (startResponse.status === 403) throw new Error("This exam is outside its scheduled date.");
+    if (startResponse.status === 409) throw new Error("You have already completed this exam.");
+    throw new Error("Unable to record exam start (HTTP " + startResponse.status + ").");
+}
+
+// Load exam questions
+const response = await fetch(
+    `/exams/${exam.id}/student-questions`
+);
+
+            if (!response.ok) {
+                throw new Error(response.status === 403 ? "Exam questions are not available on this date." : "Unable to load questions.");
+            }
+
+            questions = await response.json();
+
+            if (!questions || questions.length === 0) {
+
+                alert("No questions available for this exam.");
+
+                return;
+
+            }
+
+            activeExam = exam;
+
+            currentQuestion = 0;
+
+            selectedAnswers = {};
+
+            submitting = false;
+
+            const duration = Number(exam.duration);
+
+            secondsLeft =
+                Number.isFinite(duration) && duration > 0
+                    ? duration * 60
+                    : 30 * 60;
+
+            document.getElementById("dashboard").style.display = "none";
+
+            document.getElementById("examPage").style.display = "block";
+
+            document.getElementById("examName").innerText = exam.title;
+
+            loadQuestion();
+
+            loadQuestionGrid();
+
+            updateOverview();
+
+            startTimer();
+
+        } catch (error) {
+
+            console.error(error);
+
+            alert(error.message || "Unable to start exam. Please try again.");
+            loadResults();
+
+        }
+
+    }
+
+
+    /* =========================
+       LOAD QUESTION
+    ========================= */
+
+    function loadQuestion() {
+
+        const q = questions[currentQuestion];
+
+        document.getElementById("questionNumber").innerText =
+            "Question " + (currentQuestion + 1) +
+            " of " + questions.length;
+
+        document.getElementById("questionText").innerText =
+            q.questionTitle;
+
+        const area = document.getElementById("optionsArea");
+
+        area.innerHTML = "";
+
+        const options = [
+            ["A", q.optionA],
+            ["B", q.optionB],
+            ["C", q.optionC],
+            ["D", q.optionD]
+        ];
+
+        options.forEach(([key, value]) => {
+
+            if (!value) return;
+
+            const label = document.createElement("label");
+
+            label.className = "option";
+
+            const radio = document.createElement("input");
+
+            radio.type = "radio";
+
+            radio.name = "answer";
+
+            radio.value = key;
+
+            radio.checked = selectedAnswers[q.id] === key;
+
+            radio.onchange = function () {
+                saveAnswer(key);
+            };
+
+            const text = document.createElement("span");
+
+            text.innerText = key + ". " + value;
+
+            label.append(radio, text);
+
+            area.appendChild(label);
+
+        });
+
+        document.getElementById("previousButton").disabled =
+            currentQuestion === 0;
+
+    }
+
+
+    /* =========================
+       SAVE ANSWER
+    ========================= */
+
+    function saveAnswer(answer) {
+
+        const questionId = questions[currentQuestion].id;
+
+        selectedAnswers[questionId] = answer;
+
+        updateOverview();
+
+        loadQuestionGrid();
+
+    }
+
+
+    /* =========================
+       NEXT QUESTION
+    ========================= */
+
+    function nextQuestion() {
+
+        if (currentQuestion < questions.length - 1) {
+
+            currentQuestion++;
+
+            loadQuestion();
+
+            loadQuestionGrid();
+
+        }
+
+    }
+
+
+    /* =========================
+       PREVIOUS QUESTION
+    ========================= */
+
+    function previousQuestion() {
+
+        if (currentQuestion > 0) {
+
+            currentQuestion--;
+
+            loadQuestion();
+
+            loadQuestionGrid();
+
+        }
+
+    }
+
+
+    /* =========================
+       QUESTION GRID
+    ========================= */
+
+    function loadQuestionGrid() {
+
+        const grid = document.getElementById("questionGrid");
+
+        grid.innerHTML = "";
+
+        questions.forEach((question, index) => {
+
+            const button = document.createElement("button");
+
+            button.innerText = index + 1;
+
+            button.className = "q-btn";
+
+            if (selectedAnswers[question.id]) {
+                button.classList.add("answered");
+            }
+
+            if (index === currentQuestion) {
+                button.classList.add("current");
+            }
+
+            button.onclick = function () {
+
+                currentQuestion = index;
+
+                loadQuestion();
+
+                loadQuestionGrid();
+
+            };
+
+            grid.appendChild(button);
+
+        });
+
+    }
+
+
+    /* =========================
+       OVERVIEW
+    ========================= */
+
+    function updateOverview() {
+
+        const answered = Object.keys(selectedAnswers).length;
+
+        document.getElementById("answeredQ").innerText =
+            answered;
+
+        document.getElementById("notAnsweredQ").innerText =
+            questions.length - answered;
+
+    }
+
+
+    /* =========================
+       TIMER
+    ========================= */
+
+    function startTimer() {
+
+        clearInterval(timerInterval);
+
+        updateTimerDisplay();
+
+        timerInterval = setInterval(() => {
+
+            secondsLeft--;
+
+            updateTimerDisplay();
+
+            if (secondsLeft <= 0) {
+
+                clearInterval(timerInterval);
+
+                timerInterval = null;
+
+                alert("Time is over. Exam will be submitted.");
+
+                submitExam(true);
+
+            }
+
+        }, 1000);
+
+    }
+
+
+    function updateTimerDisplay() {
+
+        const minutes = Math.floor(secondsLeft / 60);
+
+        const seconds = secondsLeft % 60;
+
+        document.getElementById("timer").innerText =
+
+            String(minutes).padStart(2, "0") +
+            ":" +
+            String(seconds).padStart(2, "0");
+
+    }
+
+
+    /* =========================
+       SUBMIT EXAM TO BACKEND
+    ========================= */
+
+    async function submitExam(autoSubmit = false) {
+
+        if (!activeExam || submitting) return;
+
+        if (!autoSubmit &&
+            !confirm("Are you sure you want to submit this exam?")) {
+            return;
+        }
+
+        submitting = true;
+
+        clearInterval(timerInterval);
+
+        timerInterval = null;
+
+        const submission = {
+
+            studentId: loggedInStudent.id,
+
+            answers: selectedAnswers
+
+        };
+
+        try {
+
+            const response = await fetch(
+                `/exams/${activeExam.id}/submit`,
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify(submission)
+
+                }
+            );
+
+            const responseText = await response.text();
+
+            let result = {};
+
+            try {
+                result = responseText ? JSON.parse(responseText) : {};
+            } catch (e) {
+                result = { message: responseText };
+            }
+
+            if (!response.ok) {
+
+                throw new Error(
+                    result.message || responseText || "Submission failed"
+                );
+
+            }
+
+            alert(
+                "Exam submitted successfully!\n\n" +
+                "Marks: " + result.marksObtained +
+                " / " + result.totalMarks +
+                "\nPercentage: " + result.percentage + "%"
+            );
+
+            activeExam = null;
+
+            questions = [];
+
+            selectedAnswers = {};
+
+            submitting = false;
+
+            document.getElementById("examPage").style.display = "none";
+
+            document.getElementById("dashboard").style.display = "flex";
+
+            showSection("results");
+
+        } catch (error) {
+
+            console.error(error);
+
+            alert("Submission failed: " + error.message);
+
+            submitting = false;
+
+            if (secondsLeft > 0) {
+                startTimer();
+            }
+
+        }
+
+    }
+
+
+    /* =========================
+       EXIT EXAM
+    ========================= */
+
+
+/* =========================
+   EXIT EXAM
+========================= */
+
+function exitExam() {
+    if (!activeExam || submitting) return;
+
+    if (!confirm("Are you sure you want to exit? Your exam will be submitted.")) {
+        return;
+    }
+
+    // Exit Exam now works like Submit Exam
+    submitExam(true);
+}
+
+
+    /* =========================
+       LOAD RESULTS
+    ========================= */
+
+    async function loadResults() {
+
+        const message = document.getElementById("resultMessage");
+
+        const rows = document.getElementById("resultRows");
+
+        rows.innerHTML = "";
+
+        message.innerText = "Loading results...";
+
+        if (!loggedInStudent || !loggedInStudent.id) {
+
+            message.innerText = "Student ID not found.";
+
+            return;
+
+        }
+
+        try {
+
+            const response = await fetch(
+                `/exams/results/student/${loggedInStudent.id}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to fetch results");
+            }
+
+            const results = await response.json();
+            completedExamIds = new Set(results.map(result => String(result.examId)));
+            resultsLoaded = true;
+            if (examsLoaded) loadUpcomingExams();
+            updatePendingExams();
+            const percentages = results.filter(result => result.percentage != null)
+                .map(result => Number(result.percentage)).filter(Number.isFinite);
+            const average = percentages.length ? percentages.reduce((sum,score) => sum + score,0)/percentages.length : 0;
+            const highest = percentages.length ? Math.max(...percentages) : 0;
+            document.getElementById("averageScore").innerText = average.toFixed(1) + "%";
+            document.getElementById("highestScore").innerText = highest.toFixed(1) + "%";
+
+            document.getElementById("completedExams").innerText =
+                results.length;
+
+            if (results.length === 0) {
+
+                message.innerText = "No results available yet.";
+
+                return;
+
+            }
+
+            message.innerText = "Your exam results.";
+
+            results.forEach(result => {
+
+                const row = rows.insertRow();
+
+                row.insertCell().innerText =
+                    result.examId ?? "-";
+
+                row.insertCell().innerText =
+                    result.marksObtained ?? result.marks ?? "-";
+
+                row.insertCell().innerText =
+                    result.totalMarks ?? "-";
+
+                row.insertCell().innerText =
+                    result.percentage != null
+                        ? result.percentage + "%"
+                        : "-";
+
+                row.insertCell().innerText =
+                    result.submittedAt
+                        ? new Date(result.submittedAt).toLocaleString()
+                        : "-";
+
+            });
+
+        } catch (error) {
+
+            console.error(error);
+
+            message.innerText =
+                "Unable to load results. Check your backend.";
+            resultsLoaded = false;
+            updatePendingExams();
+
+        }
+
+    }
+
+
+    /* =========================
+       LOGOUT
+    ========================= */
+
+    function logout() {
+
+        clearInterval(timerInterval);
+
+        sessionStorage.removeItem("loggedInStudent");
+
+        window.location.href = "index.html";
+
+    }
+
+
+    /* =========================
+       PAGE INITIALIZATION
+    ========================= */
+
+    window.addEventListener("DOMContentLoaded", function () {
+
+        loggedInStudent = getStudent();
+
+        if (!loggedInStudent) {
+
+            alert("Please log in first.");
+
+            window.location.href = "index.html";
+
+            return;
+
+        }
+
+        document.getElementById("studentName").innerText =
+            loggedInStudent.name || loggedInStudent.email || "Student";
+
+        loadExams();
+
+        loadResults();
+
+    });
+
+</script>
+
+</body>
+</html>
